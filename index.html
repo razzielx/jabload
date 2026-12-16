@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LoadPilot — Plánování přepravy v12</title>
+<style>
+:root{
+  --bg:#f4f6f8;--panel:#fff;--line:#e4e8ed;--text:#17212f;--muted:#667386;
+  --blue:#2563eb;--blue2:#eaf1ff;--green:#16845b;--greenbg:#e8f7ef;
+  --amber:#a76509;--amberbg:#fff5df;--red:#c13b3b;--shadow:0 2px 10px rgba(20,35,55,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh}
+.topbar{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:-.3px}
+.logo{width:30px;height:30px;border-radius:9px;background:#1f5fe0;color:#fff;display:grid;place-items:center;font-size:17px}
+.topright{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px}
+.avatar{width:30px;height:30px;border-radius:50%;background:#e8edf5;display:grid;place-items:center;color:#34445c;font-weight:700}
+main{max-width:1600px;margin:auto;padding:22px 24px 36px}
+.pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700}
+h1{font-size:24px;letter-spacing:-.6px;margin:3px 0 4px}
+.sub{color:var(--muted);font-size:13px}
+.head-actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;color:#344256;border-radius:8px;padding:9px 13px;font-weight:650;font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:#f8fafc}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.primary:hover{background:#1d4ed8}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small{padding:6px 9px;font-size:11px}
+.layout{display:grid;grid-template-columns:minmax(430px, .92fr) minmax(520px,1.08fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.panelhead{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.paneltitle{font-weight:750;font-size:14px}
+.panelhint{font-size:11px;color:var(--muted);margin-top:2px}
+.panelbody{padding:16px 17px}
+.request-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+.field label{display:block;color:var(--muted);font-size:11px;font-weight:650;margin-bottom:5px}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 9px;background:#fff;color:var(--text);outline:none}
+.field input:focus,.field select:focus{border-color:#8baef8;box-shadow:0 0 0 3px #2563eb14}
+.sectionline{display:flex;justify-content:space-between;align-items:center;margin:15px 0 8px}
+.sectionline strong{font-size:12px}
+.muted{color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{background:#f8fafc;color:#687588;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:8px 7px;font-weight:750}
+td{padding:6px 5px;border-top:1px solid #edf0f3}
+td input,td select{width:100%;min-width:0;border:1px solid transparent;background:transparent;border-radius:5px;padding:6px 5px;color:var(--text);font-size:12px}
+td input:focus,td select:focus{outline:none;border-color:#a9c2f9;background:#fff}
+td input.num{font-variant-numeric:tabular-nums}
+td .delete{border:0;background:transparent;color:#9aa4b2;font-size:16px;padding:3px 6px}
+td .delete:hover{color:var(--red)}
+.tablefoot{display:flex;justify-content:space-between;align-items:center;padding-top:9px;font-size:11px;color:var(--muted)}
+.quick-add{margin-top:12px;padding:11px;background:#f8fafc;border:1px solid var(--line);border-radius:8px}
+.quick-add-title{font-size:11px;font-weight:750;margin-bottom:8px}
+.quick-add-grid{display:grid;grid-template-columns:minmax(125px,2fr) repeat(5,minmax(64px,1fr)) 38px;gap:7px;align-items:end}
+.quick-add .field label{font-size:10px}
+.quick-add .field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 7px;background:#fff;color:var(--text);font-size:12px}
+.quick-add .field input:focus{outline:none;border-color:#8baef8;box-shadow:0 0 0 3px #2563eb14}
+.quick-add-btn{height:34px;width:38px;justify-content:center;padding:0;font-size:17px}
+.quick-add-hint{font-size:10px;color:var(--muted);margin-top:7px}
+@media(max-width:700px){.quick-add-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-name{grid-column:span 2}.quick-add-btn{width:100%}}
+.constraintbox{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:11px;margin-top:14px}
+.constrainttop{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:12px;font-weight:700}
+.constraintgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+.checkrow{display:flex;align-items:center;gap:7px;font-size:11px;color:#465367}
+.checkrow input{accent-color:var(--blue)}
+.actionrow{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:15px}.actionrow .btn.primary{width:100%;justify-content:center;padding:13px 16px;font-size:14px}.input-summary{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.inline-error{font-size:11px;color:var(--red);margin-top:7px}.details-row td{background:#f8fafc;padding:10px 12px}.item-details{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:11px}.item-details label{display:flex;align-items:center;gap:6px;color:#465367}.item-details select{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 7px}.row-options{border:0;background:transparent;color:var(--blue);font-size:11px;font-weight:650;padding:5px}.cargo-table{min-width:500px}.cargo-table th{white-space:nowrap}.cargo-table td:first-child{min-width:125px}.constraintbox{background:#fff;border:1px solid var(--line)}.constrainttop{min-height:25px}.constraint-summary{font-size:10px;color:var(--muted);font-weight:500;margin-left:auto;margin-right:10px}.constraintgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-filter{grid-column:1/-1}.vehicle-filter-label{display:block;font-size:11px;font-weight:650;margin-bottom:7px}.vehicle-filter-buttons{display:flex;gap:6px;flex-wrap:wrap}.vehicle-filter-btn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;padding:7px 10px;font-size:11px;font-weight:650;cursor:pointer}.vehicle-filter-btn.active{background:#eaf1ff;border-color:#8eaff0;color:#2457ad}:root[data-theme="dark"] .vehicle-filter-btn.active{background:#263b5d;border-color:#648bd0;color:#c5d8ff}.advanced-note{font-size:10px;color:var(--muted);margin-top:9px}.results-content .summary{margin-bottom:12px}.alternatives{border:1px solid var(--line);border-radius:9px;margin-top:14px}.alternatives summary{padding:11px 12px;cursor:pointer;font-size:12px;font-weight:700}.alternatives .vehiclecards{padding:0 10px 10px;margin:0}.recommend{margin-bottom:12px}
+.actionrow .btn.primary{padding:11px 16px;font-size:13px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.metric{border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#fff}
+.metric .label{font-size:10px;color:var(--muted);font-weight:650}
+.metric .value{font-size:19px;font-weight:780;letter-spacing:-.5px;margin-top:3px}
+.metric .unit{font-size:10px;color:var(--muted);font-weight:500}
+.results-empty{min-height:480px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+.emptyicon{width:58px;height:58px;border-radius:17px;background:#eff4ff;color:#3269d6;display:grid;place-items:center;font-size:27px;margin-bottom:13px}
+.results-empty h3{color:var(--text);margin:0 0 5px;font-size:15px}
+.results-empty p{max-width:300px;font-size:12px;margin:0}
+.results-content{display:none}
+.recommend{border:1px solid #b9ddca;background:linear-gradient(120deg,#f1fbf5,#fff);border-radius:10px;padding:13px;margin-bottom:12px}
+.rec-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:5px;background:var(--greenbg);color:var(--green);font-size:10px;font-weight:750}
+.rec-name{font-size:16px;font-weight:800;margin:7px 0 2px}
+.rec-meta{font-size:11px;color:var(--muted)}
+.rec-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.rec-stat{border-top:1px solid #dceee3;padding-top:8px}
+.rec-stat b{display:block;font-size:14px}
+.rec-stat span{font-size:10px;color:var(--muted)}
+.vehiclecards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 14px}
+.vcard{border:1px solid var(--line);border-radius:9px;padding:10px;cursor:pointer;background:#fff}
+.vcard.active{border-color:#79a1f5;box-shadow:0 0 0 2px #2563eb14}
+.vcard:hover{border-color:#9bb7ed}
+.vname{font-size:12px;font-weight:750}
+.vdesc{font-size:10px;color:var(--muted);margin-top:3px}
+.vmetrics{display:flex;justify-content:space-between;margin-top:9px;font-size:10px;color:#48576a}
+.viewerhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.viewer{height:350px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#fff 0%,#f0f3f7 85%);position:relative}
+#scene{width:100%;height:100%;display:block}
+.viewbadge{position:absolute;top:10px;left:10px;background:#ffffffdf;border:1px solid #e3e8ef;border-radius:6px;padding:5px 8px;font-size:10px;color:#526174;pointer-events:none}
+.viewcontrols{position:absolute;right:9px;top:9px;display:flex;gap:5px}
+.viewcontrols button{border:1px solid #e0e5ec;background:#ffffffeb;border-radius:6px;padding:5px 7px;font-size:10px;color:#435168}
+.viewerfoot{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);padding:8px 2px 0}
+.legend{display:flex;gap:11px;flex-wrap:wrap}
+.dot{width:8px;height:8px;display:inline-block;border-radius:2px;margin-right:4px}
+.resulttabs{display:flex;gap:3px;border-bottom:1px solid var(--line);margin:12px 0 10px}
+.tab{border:0;background:transparent;padding:8px 10px;color:var(--muted);font-size:11px;font-weight:700;border-bottom:2px solid transparent}
+.tab.active{color:var(--blue);border-color:var(--blue)}
+.splitbox{border:1px solid var(--line);border-radius:9px;padding:11px;margin-top:12px}
+.splithead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:750}
+.splitrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eef1f4;font-size:11px}
+.splitrow:first-of-type{margin-top:8px}
+.warning{background:var(--amberbg);color:#86550c;border:1px solid #f1dfb8;border-radius:7px;padding:9px 10px;font-size:11px;margin-top:10px}
+.successnote{background:var(--greenbg);color:#176847;border:1px solid #ccebd9;border-radius:7px;padding:9px 10px;font-size:11px;margin-top:10px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17212f;color:#fff;border-radius:8px;padding:10px 14px;font-size:12px;box-shadow:0 5px 25px #0002;opacity:0;pointer-events:none;transition:.2s;z-index:30}
+.toast.show{opacity:1}
+.footer-note{font-size:10px;color:#8792a2;margin-top:12px}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.results-empty{min-height:260px}}
+@media(max-width:850px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){main{padding:14px}.topbar{padding:0 14px}.pagehead{flex-direction:column}.request-grid,.constraintgrid{grid-template-columns:1fr 1fr}.rec-stats{grid-template-columns:repeat(2,1fr)}.vehiclecards{grid-template-columns:1fr}.viewer{height:300px}}
+/* Theme: system preference is the default; the header control can override it. */
+:root{color-scheme:light}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]){color-scheme:dark;--bg:#111820;--panel:#1a2430;--line:#334252;--text:#e7edf5;--muted:#a2afbf;--blue:#6c9cff;--blue2:#233653;--green:#62c995;--greenbg:#193a30;--amber:#f0bd63;--amberbg:#3b3020;--red:#ff7777;--shadow:0 2px 12px rgba(0,0,0,.22)}
+ :root:not([data-theme="light"]) body{background:var(--bg);color:var(--text)}
+ :root:not([data-theme="light"]) .topbar,:root:not([data-theme="light"]) .panel,:root:not([data-theme="light"]) .metric,:root:not([data-theme="light"]) .vcard{background:var(--panel);color:var(--text)}
+ :root:not([data-theme="light"]) .btn,:root:not([data-theme="light"]) .field input,:root:not([data-theme="light"]) .field select,:root:not([data-theme="light"]) td input,:root:not([data-theme="light"]) td select,:root:not([data-theme="light"]) .item-details select{background:#202d3b;color:var(--text);border-color:var(--line)}
+ :root:not([data-theme="light"]) th,:root:not([data-theme="light"]) .constraintbox,:root:not([data-theme="light"]) .details-row td{background:#202b38;color:#c5d0dc}
+ :root:not([data-theme="light"]) td{border-color:var(--line)}
+ :root:not([data-theme="light"]) .checkrow,:root:not([data-theme="light"]) .item-details label,:root:not([data-theme="light"]) .vmetrics{color:#c5d0dc}
+ :root:not([data-theme="light"]) .recommend{background:linear-gradient(120deg,#1d382f,#202d38);border-color:#37644f}
+ :root:not([data-theme="light"]) .rec-stat{border-color:#365346}
+ :root:not([data-theme="light"]) .viewer{background:radial-gradient(ellipse at 50% 40%,#293747 0%,#17212c 85%)}
+ :root:not([data-theme="light"]) .viewbadge,:root:not([data-theme="light"]) .viewcontrols button{background:#202d3be8;color:#d4deea;border-color:#46576a}
+ :root:not([data-theme="light"]) .emptyicon{background:#243550;color:#9bbaff}
+ :root:not([data-theme="light"]) .warning{background:#3b3020;color:#f3cb83;border-color:#6a512b}
+ :root:not([data-theme="light"]) .successnote{background:#193a30;color:#8de0b5;border-color:#315f4c}
+ :root:not([data-theme="light"]) .tag{background:#193a30;color:#8de0b5}
+ :root:not([data-theme="light"]) .vcard.active{border-color:#6c9cff}
+ :root:not([data-theme="light"]) .alternatives,:root:not([data-theme="light"]) .splitbox,:root:not([data-theme="light"]) .tablewrap{border-color:var(--line)}
+ :root:not([data-theme="light"]) .splitrow{border-color:var(--line)}
+ :root:not([data-theme="light"]) .toast{background:#e7edf5;color:#111820}
+ :root:not([data-theme="light"]) .avatar{background:#344457;color:#e7edf5}
+ :root:not([data-theme="light"]) .logo{background:#356fdb}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111820;--panel:#1a2430;--line:#334252;--text:#e7edf5;--muted:#a2afbf;--blue:#6c9cff;--blue2:#233653;--green:#62c995;--greenbg:#193a30;--amber:#f0bd63;--amberbg:#3b3020;--red:#ff7777;--shadow:0 2px 12px rgba(0,0,0,.22)}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--text)}
+:root[data-theme="dark"] .topbar,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .metric,:root[data-theme="dark"] .vcard{background:var(--panel);color:var(--text)}
+:root[data-theme="dark"] .btn,:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field select,:root[data-theme="dark"] td input,:root[data-theme="dark"] td select,:root[data-theme="dark"] .item-details select{background:#202d3b;color:var(--text);border-color:var(--line)}
+:root[data-theme="dark"] th,:root[data-theme="dark"] .constraintbox,:root[data-theme="dark"] .details-row td{background:#202b38;color:#c5d0dc}
+:root[data-theme="dark"] td{border-color:var(--line)}
+:root[data-theme="dark"] .checkrow,:root[data-theme="dark"] .item-details label,:root[data-theme="dark"] .vmetrics{color:#c5d0dc}
+:root[data-theme="dark"] .recommend{background:linear-gradient(120deg,#1d382f,#202d38);border-color:#37644f}
+:root[data-theme="dark"] .rec-stat{border-color:#365346}
+:root[data-theme="dark"] .viewer{background:radial-gradient(ellipse at 50% 40%,#293747 0%,#17212c 85%)}
+:root[data-theme="dark"] .viewbadge,:root[data-theme="dark"] .viewcontrols button{background:#202d3be8;color:#d4deea;border-color:#46576a}
+:root[data-theme="dark"] .emptyicon{background:#243550;color:#9bbaff}
+:root[data-theme="dark"] .warning{background:#3b3020;color:#f3cb83;border-color:#6a512b}
+:root[data-theme="dark"] .successnote{background:#193a30;color:#8de0b5;border-color:#315f4c}
+:root[data-theme="dark"] .tag{background:#193a30;color:#8de0b5}
+:root[data-theme="dark"] .vcard.active{border-color:#6c9cff}
+:root[data-theme="dark"] .alternatives,:root[data-theme="dark"] .splitbox,:root[data-theme="dark"] .tablewrap{border-color:var(--line)}
+:root[data-theme="dark"] .splitrow{border-color:var(--line)}
+:root[data-theme="dark"] .toast{background:#e7edf5;color:#111820}
+:root[data-theme="dark"] .avatar{background:#344457;color:#e7edf5}
+:root[data-theme="dark"] .logo{background:#356fdb}
+
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="logo">↗</div>LoadPilot <span style="font-weight:450;color:#8792a2;font-size:12px">/ Plánovač přepravy</span></div>
+  <div class="topright"><button class="btn small" id="themeBtn" type="button" aria-label="Změnit motiv" title="Motiv: podle systému">Motiv: systém</button><span>Pracovní prostor nabídek</span><span class="avatar">OP</span></div>
+</header>
+<main>
+  <div class="pagehead">
+    <div><div class="eyebrow">Přepravní poptávka · Nová nabídka</div><h1>Najděte vhodné vozidlo</h1><div class="sub">Zadejte náklad. LoadPilot vybere vhodné vozidlo, případně navrhne rozdělení.</div></div>
+    <div class="head-actions"><button class="btn" id="resetBtn">↺ Obnovit ukázku</button><button class="btn" id="exportBtn">↓ Exportovat souhrn</button></div>
+  </div>
+  <div class="layout">
+    <section class="panel">
+      <div class="panelhead"><div><div class="paneltitle">1. Zadejte zásilku</div><div class="panelhint">Začněte rozměry a hmotností nákladu</div></div><span class="tag" style="background:#edf2ff;color:#315fba">Ruční zadání · Fáze 1</span></div>
+      <div class="panelbody">
+        <div class="sectionline"><strong>Položky nákladu</strong></div>
+        <div class="tablewrap">
+          <table class="cargo-table">
+            <thead><tr><th style="width:29%">Popis</th><th>Ks</th><th>Délka</th><th>Šířka</th><th>Výška</th><th>kg / kus</th><th>Možnosti</th><th></th></tr></thead>
+            <tbody id="cargoBody"></tbody>
+          </table>
+        </div>
+        <div class="tablefoot"><strong id="itemCount">0 ks</strong><span id="cargoTotals">0 kg · 0.00 m³ · 0.00 m² podlahy</span></div>
+        <div class="quick-add" aria-label="Rychlé přidání nákladu">
+          <div class="quick-add-title">Přidat náklad</div>
+          <div class="quick-add-grid">
+            <div class="field quick-name"><label for="quickName">Popis</label><input id="quickName" type="text" placeholder="Např. Paleta zboží" autocomplete="off" /></div>
+            <div class="field"><label for="quickQty">Ks</label><input id="quickQty" type="number" min="1" value="1" /></div>
+            <div class="field"><label for="quickL">Délka (mm)</label><input id="quickL" type="number" min="1" value="800" /></div>
+            <div class="field"><label for="quickW">Šířka (mm)</label><input id="quickW" type="number" min="1" value="600" /></div>
+            <div class="field"><label for="quickH">Výška (mm)</label><input id="quickH" type="number" min="1" value="500" /></div>
+            <div class="field"><label for="quickKg">kg / kus</label><input id="quickKg" type="number" min="0" value="50" /></div>
+            <button class="btn primary quick-add-btn" id="quickAddBtn" type="button" title="Přidat položku">＋</button>
+          </div>
+          <div class="quick-add-hint">Stiskněte Enter v kterémkoli poli pro přidání položky.</div>
+        </div>
+        <div class="constraintbox">
+          <div class="constrainttop" id="constraintToggle" role="button" tabindex="0" aria-expanded="false"><span>＋ &nbsp; Pokročilé požadavky <span class="muted" style="font-weight:450">(optional)</span></span><span class="constraint-summary" id="constraintSummary">Bez omezení</span><span class="muted" id="constraintState">Show</span></div>
+          <div id="constraintContent" class="hidden">
+            <div class="constraintgrid">
+              <div class="vehicle-filter"><span class="vehicle-filter-label">Optimalizovat pro typy vozidel</span><div class="vehicle-filter-buttons" id="vehicleFilterButtons" role="group" aria-label="Typy vozidel"></div></div>
+              <div class="field"><label>Požadovaný způsob nakládky</label><select id="access"><option value="any">Libovolný</option><option value="rear">Zadní</option><option value="side">Boční</option><option value="rear-side">Zadní + boční</option></select></div>
+              <div class="field"><label>Maximální počet vozidel</label><select id="maxVehicles"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option selected>10</option></select></div>
+              <div class="field"><label>Max. délka vozidla (mm)</label><input id="maxVehicleL" type="number" min="1" placeholder="No limit"></div>
+              <div class="field"><label>Max. šířka vozidla (mm)</label><input id="maxVehicleW" type="number" min="1" placeholder="No limit"></div>
+              <div class="field"><label>Max. výška vozidla (mm)</label><input id="maxVehicleH" type="number" min="1" placeholder="No limit"></div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:11px">
+              <label class="checkrow"><input type="checkbox" id="upright" checked /> Přepravovat nastojato</label>
+              <label class="checkrow"><input type="checkbox" id="noStack" checked /> Standardně zakázat stohování</label>
+            </div>
+            <div class="advanced-note">Stohovatelnost a pořadí vykládky nastavíte u každé položky. Kontrola pořadí vykládky a bočního přístupu zatím nejsou implementovány.</div>
+          </div>
+        </div>
+        <div class="actionrow">
+          <div class="input-summary"><span id="readinessSummary">0 ks · 0 kg · 0.00 m³ · 0.00 m² podlahy</span><span>mm · kg</span></div>
+          <div id="cargoError" class="inline-error hidden" role="alert"></div>
+          <button class="btn primary" id="findBtn">Najít vhodné vozidlo <span>→</span></button>
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panelhead"><div><div class="paneltitle">2. Doporučené vozidlo</div><div class="panelhint">Nejlepší varianta pro celou zásilku a alternativy</div></div><span class="muted" style="font-size:10px" id="solverStatus">Čeká se na zadání nákladu</span></div>
+      <div class="panelbody">
+        <div class="results-empty" id="emptyState"><div class="emptyicon">▱</div><h3>Zde se zobrazí doporučení vozidla</h3><p>Enter the cargo details and select “Najít vhodné vozidlo” to calculate suitable vehicles and visualize the load.</p></div>
+        <div class="results-content" id="resultsContent">
+          <div id="recommendation"></div>
+          <div class="summary">
+            <div class="metric"><div class="label">Celkem kusů</div><div class="value" id="mPieces">—</div></div>
+            <div class="metric"><div class="label">Celková hmotnost</div><div class="value" id="mWeight">—</div></div>
+            <div class="metric"><div class="label">Objem nákladu</div><div class="value" id="mVolume">—</div></div>
+            <div class="metric"><div class="label">Půdorysná plocha nákladu</div><div class="value" id="mFootprint">—</div><div class="unit">Součet ploch podstav bez stohování</div></div>
+          </div>
+          <div class="viewerhead"><div><strong style="font-size:12px">3D náhled nakládky</strong><div class="muted" style="font-size:10px" id="viewerSub">Selected vehicle arrangement</div></div><button class="btn small" id="rotateView">↻ Obnovit pohled</button></div>
+          <div class="viewer">
+            <canvas id="scene"></canvas>
+            <div class="viewbadge" id="viewBadge">Ložný prostor · pohled zezadu</div>
+            <div class="viewcontrols"><button id="viewTop" type="button">Shora</button><button id="viewSide" type="button">Z boku</button><button id="viewIso" type="button">3D</button></div>
+          </div>
+          <div class="viewerfoot"><div class="legend"><span><i class="dot" style="background:#6e9cf2"></i>Stop 1</span><span><i class="dot" style="background:#e9a34b"></i>Stop 2</span><span><i class="dot" style="background:#8a77c7"></i>Stop 3+</span></div><span>Kabina na začátku ložné délky · nakládací vrata na konci · tažením otáčejte</span></div>
+          <div id="splitSection"></div>
+          <details class="alternatives" id="alternativesPanel"><summary id="alternativesTitle">Další vhodná vozidla <span class="muted" style="font-weight:450">· Vyberte pro zobrazení</span></summary><div class="vehiclecards" id="vehicleCards"></div></details>
+          <div class="footer-note">LDM znamená podélnou délku obsazenou nákladem od přední stěny ložného prostoru (u kabiny); u soupravy se délky obou samostatných prostorů sčítají. Algoritmus minimalizuje obsazenou délku od kabiny a kontroluje pouze celkovou hmotnost nákladu proti užitečné hmotnosti vozidla. Neprovádí výpočet těžiště ani rozložení zatížení náprav. Před nakládkou ověřte skutečnou užitečnou hmotnost a zákonné limity.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const colors=[0x6e9cf2,0xe9a34b,0x8a77c7,0x36a58a,0xd97878,0x69a9b5];
+const vehicles=[
+ {id:'8ep',name:'8EP Dodávka',class:'Dodávka · 8 EP',L:4200,W:2000,H:2200,payload:1200,gross:null,access:['rear'],price:1,desc:'Vnitřní rozměry 4,2 × 2,0 × 2,2 m'},
+ {id:'10ep',name:'10EP Dodávka',class:'Dodávka · 10 EP',L:4900,W:2000,H:2200,payload:1200,gross:null,access:['rear'],price:2,desc:'Vnitřní rozměry 4,9 × 2,0 × 2,2 m'},
+ {id:'solo',name:'Sólo',class:'Sólo vozidlo',L:7200,W:2400,H:2500,payload:12000,gross:null,access:['rear','side'],price:3,desc:'Vnitřní rozměry 7,2 × 2,4 × 2,5 m'},
+ {id:'kamion',name:'Kamion',class:'Kamion · návěs',L:13600,W:2400,H:2600,payload:24000,gross:null,access:['rear','side'],price:4,desc:'Vnitřní rozměry 13,6 × 2,4 × 2,6 m'},
+ {id:'souprava',name:'Souprava',class:'Souprava · vozidlo + přívěs',L:15400,W:2400,H:2600,payload:24000,gross:null,access:['rear','side'],price:5,desc:'2 samostatné prostory, každý 7,7 × 2,4 × 2,6 m',spaces:[{L:7700,W:2400,H:2600,label:'Vozidlo'},{L:7700,W:2400,H:2600,label:'Přívěs'}]}
+]
+let selectedVehicleIds=new Set(vehicles.map(v=>v.id));
+function renderVehicleFilter(){let root=$('vehicleFilterButtons');if(!root)return;root.innerHTML=vehicles.map(v=>`<button type="button" class="vehicle-filter-btn ${selectedVehicleIds.has(v.id)?'active':''}" data-vehicle-filter="${v.id}" aria-pressed="${selectedVehicleIds.has(v.id)}">${esc(v.name)}</button>`).join('');}
+function toggleVehicleFilter(id){if(selectedVehicleIds.has(id)){if(selectedVehicleIds.size===1){toast('Vyberte alespoň jeden typ vozidla.');return}selectedVehicleIds.delete(id)}else selectedVehicleIds.add(id);renderVehicleFilter();updateConstraintSummary()}
+function vehicleSpaces(v){return v.spaces||[{L:v.L,W:v.W,H:v.H,label:'Ložný prostor'}]}
+function vehicleLength(v){return vehicleSpaces(v).reduce((sum,x)=>sum+x.L,0)}
+function vehicleFloorArea(v){return vehicleSpaces(v).reduce((sum,x)=>sum+x.L*x.W,0)}
+function vehicleVolume(v){return vehicleSpaces(v).reduce((sum,x)=>sum+x.L*x.W*x.H,0)}
+// Ložné metery: součet délky obsazené od přední stěny/kabiny v každém samostatném ložném prostoru.
+function occupiedLdm(plan){return vehicleSpaces(plan.vehicle).reduce((sum,space,index)=>{let end=plan.placed.filter(p=>(p.spaceIndex||0)===index).reduce((max,p)=>Math.max(max,p.x+p.d[0]),0);return sum+end/1000},0)}
+function vehicleDimensionsLabel(v){return v.spaces?'2 × (7,7 × 2,4 × 2,6 m)':`${(v.L/1000).toFixed(1)} × ${(v.W/1000).toFixed(1)} × ${(v.H/1000).toFixed(1)} m`}
+function payloadLabel(v){return Number.isFinite(v.payload)?`${v.payload.toLocaleString()} kg`:'nosnost nezadána'}
+let cargo=[],plans=[],selectedPlan=0,scene,renderer,camera,cameraTarget=null,cameraFitDistance=6,controls={drag:false,lastX:0,lastY:0,theta:.75,phi:1.05,radius:1.18},vehicleGroup,boxMeshes=[],currentView='iso',lastResult=null;
+function seed(){cargo=[
+ {id:1,name:'Industrial motor',qty:2,L:1200,W:800,H:900,kg:280,stop:2,stack:false,stackOverride:'default',maxStack:1,rot:true},
+ {id:2,name:'Component boxes',qty:8,L:600,W:400,H:400,kg:32,stop:1,stack:false,stackOverride:'default',maxStack:1,rot:true},
+ {id:3,name:'Control cabinet',qty:1,L:1000,W:600,H:1800,kg:160,stop:1,stack:false,stackOverride:'default',maxStack:1,rot:false},
+ {id:4,name:'Spare parts crate',qty:3,L:800,W:600,H:500,kg:85,stop:3,stack:false,stackOverride:'default',maxStack:1,rot:true},
+ {id:5,name:'Palletized goods',qty:2,L:1200,W:1000,H:1100,kg:420,stop:2,stack:false,stackOverride:'default',maxStack:1,rot:true}
+ ];renderCargo();updateTotals()}
+function renderCargo(){let b=$('cargoBody');b.innerHTML='';cargo.forEach((c,i)=>{let tr=document.createElement('tr');tr.innerHTML=`
+<td><input data-i="${i}" data-k="name" value="${esc(c.name)}" aria-label="Popis"></td>
+<td><input class="num" type="number" min="1" data-i="${i}" data-k="qty" value="${c.qty}" aria-label="Počet kusů"></td>
+<td><input class="num" type="number" min="1" data-i="${i}" data-k="L" value="${c.L}" aria-label="Délka v milimetrech"></td>
+<td><input class="num" type="number" min="1" data-i="${i}" data-k="W" value="${c.W}" aria-label="Šířka v milimetrech"></td>
+<td><input class="num" type="number" min="1" data-i="${i}" data-k="H" value="${c.H}" aria-label="Výška v milimetrech"></td>
+<td><input class="num" type="number" min="0" data-i="${i}" data-k="kg" value="${c.kg}" aria-label="Hmotnost kusu v kilogramech"></td>
+<td><button class="row-options" type="button" data-options="${i}" aria-expanded="false">Další možnosti</button></td>
+<td><button class="delete" data-del="${i}" title="Odebrat položku" aria-label="Odebrat ${esc(c.name)}">×</button></td>`;b.appendChild(tr);
+let detail=document.createElement('tr');detail.className='details-row hidden';detail.dataset.detail=i;detail.innerHTML=`<td colspan="8"><div class="item-details"><label>Pořadí vykládky <select data-i="${i}" data-k="stop"><option value="1" ${c.stop===1?'selected':''}>Vykládka 1</option><option value="2" ${c.stop===2?'selected':''}>Vykládka 2</option><option value="3" ${c.stop===3?'selected':''}>Vykládka 3</option><option value="4" ${c.stop===4?'selected':''}>Vykládka 4</option></select></label><label>Stohovatelnost <select data-i="${i}" data-k="stackOverride"><option value="default" ${(c.stackOverride||'default')==='default'?'selected':''}>Podle výchozího nastavení</option><option value="yes" ${c.stackOverride==='yes'?'selected':''}>Stohovatelný</option><option value="no" ${c.stackOverride==='no'?'selected':''}>Nestohovatelný</option></select></label><label>Max. počet kusů ve sloupci <input type="number" min="1" max="20" step="1" style="width:62px" data-i="${i}" data-k="maxStack" value="${c.maxStack||1}"></label><label><input type="checkbox" data-i="${i}" data-k="rot" ${c.rot?'checked':''}> Povolit otočení</label></div></td>`;b.appendChild(detail)});
+let updateField=el=>{let c=cargo[+el.dataset.i],k=el.dataset.k;if(!c)return;c[k]=k==='name'||k==='stackOverride'?el.value:k==='rot'?el.checked:Number(el.value);updateTotals()};
+b.querySelectorAll('input,select').forEach(el=>{el.addEventListener('input',()=>{if(el.type!=='checkbox'&&el.tagName!=='SELECT')updateField(el)});el.addEventListener('change',()=>updateField(el))});
+b.querySelectorAll('[data-options]').forEach(el=>el.onclick=()=>{let row=b.querySelector(`[data-detail="${el.dataset.options}"]`),open=row.classList.contains('hidden');row.classList.toggle('hidden',!open);el.textContent=open?'Skrýt možnosti':'Další možnosti';el.setAttribute('aria-expanded',String(open))});
+b.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{cargo.splice(+el.dataset.del,1);renderCargo();updateTotals()})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function updateTotals(){let pcs=cargo.reduce((s,c)=>s+(+c.qty||0),0),kg=cargo.reduce((s,c)=>s+c.qty*c.kg,0),vol=cargo.reduce((s,c)=>s+c.qty*c.L*c.W*c.H/1e9,0),footprint=cargo.reduce((s,c)=>s+c.qty*c.L*c.W/1e6,0),summary=pcs+' ks · '+kg.toLocaleString()+' kg · '+vol.toFixed(2)+' m³ · '+footprint.toFixed(2)+' m² podlahy';$('itemCount').textContent=pcs+' ks';$('cargoTotals').textContent=kg.toLocaleString()+' kg · '+vol.toFixed(2)+' m³ · '+footprint.toFixed(2)+' m² podlahy';$('readinessSummary').textContent=summary;updateConstraintSummary()}
+function updateConstraintSummary(){let count=0;if(selectedVehicleIds.size!==vehicles.length)count++;if($('access').value!=='any')count++;['maxVehicleL','maxVehicleW','maxVehicleH'].forEach(id=>{if($(id).value.trim())count++});if($('upright').checked)count++;if($('noStack').checked)count++;$('constraintSummary').textContent=count?count+' active':'Bez omezení'}
+function expandUnits(){let out=[];for(let c of cargo){for(let n=0;n<Math.max(0,Math.min(100,+c.qty||0));n++)out.push({...c,unitId:c.id+'-'+n,unitName:c.name+' '+(n+1),placed:false})}return out}
+function orientations(item){let base=[item.L,item.W,item.H],opts=[];let perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];for(let p of perms){let d=p.map(i=>base[i]);if($('upright').checked&&p[2]!==2)continue;if(!item.rot&&p.join('')!=='012')continue;if(!opts.some(o=>o.join(',')===d.join(',')))opts.push(d)}return opts}
+function intersects(a,b){return a.x<b.x+b.d[0]-0.01&&a.x+a.d[0]>b.x+0.01&&a.y<b.y+b.d[1]-0.01&&a.y+a.d[1]>b.y+0.01&&a.z<b.z+b.d[2]-0.01&&a.z+a.d[2]>b.z+0.01}
+// Area of the union of all placed cargo footprints projected onto the vehicle floor.
+// This avoids double-counting the floor area beneath stacked/overlapping cargo.
+function projectedFloorArea(rects){
+ let xs=[...new Set(rects.flatMap(r=>[r.x,r.x+r.w]))].sort((a,b)=>a-b),area=0;
+ for(let i=0;i<xs.length-1;i++){
+   let x1=xs[i],x2=xs[i+1];if(x2<=x1)continue;
+   let intervals=rects.filter(r=>r.x<x2&&r.x+r.w>x1).map(r=>[r.y,r.y+r.h]).sort((a,b)=>a[0]-b[0]);
+   let covered=0,start=null,end=null;
+   for(let [a,b] of intervals){if(start===null){start=a;end=b}else if(a<=end){end=Math.max(end,b)}else{covered+=end-start;start=a;end=b}}
+   if(start!==null)covered+=end-start;
+   area+=(x2-x1)*covered;
+ }
+ return area;
+}
+function canSupportCargo(item){let mode=item.stackOverride||'default';if(mode==='yes')return true;if(mode==='no')return false;return !!item.stack&&!$('noStack').checked;}
+function supportDepth(support,placed){let depth=1,below=placed.filter(p=>p!==support&&Math.abs(p.z+p.d[2]-support.z)<1&&p.x<support.x+support.d[0]&&p.x+p.d[0]>support.x&&p.y<support.y+support.d[1]&&p.y+p.d[1]>support.y);if(below.length)depth+=Math.max(...below.map(p=>supportDepth(p,placed)));return depth;}
+function packSpace(items,v,spaceIndex=0){
+ let placed=[],remaining=[],sorted=[...items].sort((a,b)=>{let va=a.L*a.W*a.H,vb=b.L*b.W*b.H;return vb-va||b.kg-a.kg}),points=[{x:0,y:0,z:0}];
+ for(let it of sorted){
+  // Evaluate every available corner/orientation and choose the placement that
+  // keeps the occupied longitudinal envelope from the cabin as short as possible.
+  let opts=orientations(it).sort((a,b)=>a[0]-b[0]||b[1]*b[2]-a[1]*a[2]),best=null,bestScore=null;
+  let orderedPoints=[...points].sort((a,b)=>a.x-b.x||a.z-b.z||a.y-b.y);
+  for(let pt of orderedPoints){for(let d of opts){
+   if(pt.x+d[0]>v.L||pt.y+d[1]>v.W||pt.z+d[2]>v.H)continue;
+   let cand={x:pt.x,y:pt.y,z:pt.z,d,kg:it.kg,item:it,spaceIndex};
+   if(placed.some(p=>intersects(cand,p)))continue;
+   let floor=pt.z<1,supports=placed.filter(p=>Math.abs(p.z+p.d[2]-pt.z)<1&&p.x<cand.x+cand.d[0]&&p.x+p.d[0]>cand.x&&p.y<cand.y+cand.d[1]&&p.y+p.d[1]>cand.y);
+   if((!floor&&(!supports.length||supports.some(s=>!canSupportCargo(s.item)||supportDepth(s,placed)+1>(Number(s.item.maxStack)||1))))||supports.some(s=>!canSupportCargo(s.item)||supportDepth(s,placed)+1>(Number(s.item.maxStack)||1)))continue;
+   const end=Math.max(cand.x+cand.d[0],...placed.map(p=>p.x+p.d[0]));
+   // Optimize only for the vehicle's geometric limits and payload limit.
+   // Among valid placements, minimize occupied length from the cabin.
+   const score=[end,cand.x,cand.z,cand.y,d[0],-(d[1]*d[2])];
+   if(!bestScore||score.some((value,i)=>value!==bestScore[i]&&score.slice(0,i).every((v,j)=>v===bestScore[j])&&value<bestScore[i])){best=cand;bestScore=score;}
+  }}
+  if(best){placed.push(best);points.push({x:best.x+best.d[0],y:best.y,z:best.z},{x:best.x,y:best.y+best.d[1],z:best.z},{x:best.x,y:best.y,z:best.z+best.d[2]});points=points.filter((p,i,a)=>p.x<=v.L&&p.y<=v.W&&p.z<=v.H&&a.findIndex(q=>q.x===p.x&&q.y===p.y&&q.z===p.z)===i)}else remaining.push(it);
+ }
+ let floorArea=projectedFloorArea(placed.map(p=>({x:p.x,y:p.y,w:p.d[0],h:p.d[1]})));
+ return {vehicle:v,placed,remaining,complete:remaining.length===0,weight:placed.reduce((s,p)=>s+p.kg,0),volume:placed.reduce((s,p)=>s+p.d[0]*p.d[1]*p.d[2],0),floorArea,totalVolume:items.reduce((s,p)=>s+p.L*p.W*p.H,0)};
+}
+function pack(items,v){
+ const spaces=vehicleSpaces(v);
+ if(spaces.length===1)return packSpace(items,v,0);
+ let remaining=[...items],placed=[],floorArea=0,volume=0,weight=0;
+ spaces.forEach((space,index)=>{const result=packSpace(remaining,space,index);placed.push(...result.placed);remaining=result.remaining;floorArea+=result.floorArea;volume+=result.volume;weight+=result.weight;});
+ return {vehicle:v,placed,remaining,complete:remaining.length===0,weight,volume,floorArea,totalVolume:items.reduce((sum,item)=>sum+item.L*item.W*item.H,0)};
+}
+function readOptionalLimit(id){let raw=$(id).value.trim();if(!raw)return null;let n=Number(raw);return Number.isFinite(n)&&n>0?n:null;}
+function planAll(){let units=expandUnits();if(!units.length){toast('Přidejte alespoň jednu položku nákladu.');return}
+ let access=$('access').value,maxL=readOptionalLimit('maxVehicleL'),maxW=readOptionalLimit('maxVehicleW'),maxH=readOptionalLimit('maxVehicleH');
+ let eligible=vehicles.filter(v=>selectedVehicleIds.has(v.id)&&vehicleSpaces(v).every(space=>(!maxL||space.L<=maxL)&&(!maxW||space.W<=maxW)&&(!maxH||space.H<=maxH))&&(access==='any'||(access==='rear'?v.access.includes('rear'):access==='side'?v.access.includes('side'):v.access.includes('rear')&&v.access.includes('side'))));
+ if(!eligible.length){plans=[];lastResult={type:'none'};showResults(units);return}
+ let single=eligible.map(v=>pack(units,v)).filter(p=>p.complete&&(!Number.isFinite(p.vehicle.payload)||p.weight<=p.vehicle.payload)).sort((a,b)=>a.vehicle.price-b.vehicle.price);
+ // Multi-vehicle fallback:
+ // At each step, evaluate every eligible vehicle type, choose the one that
+ // carries the most remaining pieces within its payload, then continue with
+ // the remaining cargo. This allows mixed vehicle types and more than two vehicles.
+ let splits=[];
+ if(!single.length){
+   let remaining=[...units],chosen=[],max=+$('maxVehicles').value;
+   while(remaining.length && chosen.length<max){
+     let candidates=[];
+     for(let v of eligible){
+       // Build a payload-feasible candidate subset, trying several item orders.
+       let orders=[
+         [...remaining].sort((a,b)=>(b.L*b.W*b.H)-(a.L*a.W*a.H)),
+         [...remaining].sort((a,b)=>a.kg-b.kg),
+         [...remaining].sort((a,b)=>b.kg-a.kg)
+       ];
+       for(let order of orders){
+         let subset=[],weight=0;
+         for(let item of order){
+           if(!Number.isFinite(v.payload) || (item.kg<=v.payload && weight+item.kg<=v.payload)){subset.push(item);weight+=item.kg;}
+         }
+         if(!subset.length)continue;
+         let packed=pack(subset,v);
+         if(!packed.placed.length)continue;
+         let ids=new Set(packed.placed.map(x=>x.item.unitId));
+         let actual=packed.placed.reduce((sum,x)=>sum+x.kg,0);
+         if(Number.isFinite(v.payload)&&actual>v.payload)continue;
+         candidates.push({...packed,weight:actual,assignedIds:ids});
+       }
+     }
+     if(!candidates.length)break;
+     candidates.sort((a,b)=>
+       b.placed.length-a.placed.length ||
+       b.volume-a.volume ||
+       a.vehicle.price-b.vehicle.price
+     );
+     let best=candidates[0];
+     chosen.push(best);
+     remaining=remaining.filter(item=>!best.assignedIds.has(item.unitId));
+   }
+   if(!remaining.length && chosen.length) splits.push({vehicles:chosen,complete:true});
+   else if(chosen.length) splits.push({vehicles:chosen,complete:false,remaining});
+ }
+ if(single.length){plans=single.slice(0,6);selectedPlan=0;lastResult={type:'single',plans};}
+ else if(splits.length){plans=splits[0].vehicles;selectedPlan=0;lastResult={type:'split',splits};}
+ else if(splits.length){plans=splits[0].vehicles;lastResult={type:'split',splits};}
+ else {let partial=eligible.map(v=>pack(units,v)).sort((a,b)=>b.placed.length-a.placed.length)[0];plans=partial?[partial]:[];lastResult={type:'partial',plans};}
+ showResults(units);
+}
+function showResults(units){$('emptyState').style.display='none';$('resultsContent').style.display='block';$('solverStatus').textContent='Výpočet dokončen';requestAnimationFrame(()=>{resizeScene();if(plans[0])drawScene(plans[0])});let pcs=units.length,kg=units.reduce((s,c)=>s+c.kg,0),vol=units.reduce((s,c)=>s+c.L*c.W*c.H/1e9,0),footprint=units.reduce((s,c)=>s+c.L*c.W/1e6,0);$('mPieces').textContent=pcs;$('mWeight').textContent=kg.toLocaleString()+' kg';$('mVolume').textContent=vol.toFixed(2)+' m³';$('mFootprint').textContent=footprint.toFixed(2)+' m²';
+ let rec=$('recommendation'),cards=$('vehicleCards'),split=$('splitSection');cards.innerHTML='';split.innerHTML='';$('alternativesPanel').open=false;$('alternativesPanel').style.display='block';
+ if(lastResult.type==='single'){$('alternativesTitle').innerHTML='Další vhodná vozidla <span class="muted" style="font-weight:450">· Vyberte pro zobrazení</span>';let p=plans[0],v=p.vehicle,util=100*p.volume/vehicleVolume(v);rec.innerHTML=`<div class="recommend"><div class="rec-top"><div><span class="tag">✓ Celá zásilka se vejde</span><div class="rec-name">${esc(v.name)}</div><div class="rec-meta">${esc(v.class)} · ${vehicleDimensionsLabel(v)} vnitřní rozměry</div></div><div style="text-align:right"><div class="tag">Doporučeno</div><div style="font-size:10px;color:#66806f;margin-top:5px">1 vozidlo</div></div></div><div class="rec-stats"><div class="rec-stat"><b>${(p.floorArea/1e6).toFixed(2)} / ${(vehicleFloorArea(v)/1e6).toFixed(2)} m²</b><span>Obsazená / celková plocha</span></div><div class="rec-stat"><b>${(100*p.floorArea/vehicleFloorArea(v)).toFixed(1)}%</b><span>Využití podlahové plochy</span></div><div class="rec-stat"><b>${(100*p.volume/vehicleVolume(v)).toFixed(1)}%</b><span>Využití objemu</span></div><div class="rec-stat"><b>${p.weight.toLocaleString()} kg</b><span>Hmotnost nákladu</span></div><div class="rec-stat"><b>${Number.isFinite(v.payload)?(v.payload-p.weight).toLocaleString()+' kg':'—'}</b><span>${Number.isFinite(v.payload)?'Zbývající nosnost':'Nosnost nezadána'}</span></div><div class="rec-stat"><b>${occupiedLdm(p).toFixed(2)} ldm</b><span>Ložná délka od kabiny</span></div><div class="rec-stat"><b>${p.placed.length}/${pcs}</b><span>Naložené kusy</span></div></div></div>`;
+  plans.forEach((q,i)=>cards.innerHTML+=cardHtml(q,i));
+  // Show larger alternatives that can also fit, not only smaller one chosen.
+  let alt=vehicles.filter(v=>selectedVehicleIds.has(v.id)&&v.id!==p.vehicle.id&&vehicleVolume(v)>=vehicleVolume(p.vehicle)&&(!Number.isFinite(v.payload)||v.payload>=kg)).slice(0,2);alt.forEach(v=>{let q=pack(units,v);if(q.complete&&(!Number.isFinite(v.payload)||q.weight<=v.payload)){let idx=plans.length;plans.push(q);cards.innerHTML+=cardHtml(q,idx)}});
+  split.innerHTML='<div class="successnote">Celý náklad se vejde do jednoho vozidla. Jde o preferovanou variantu nabídky. Před potvrzením ověřte skutečnou vlastní a užitečnou hmotnost vozidla a omezení zatížení náprav.</div>';
+ }else if(lastResult.type==='split'){$('alternativesTitle').innerHTML='Vozidla v tomto plánu <span class="muted" style="font-weight:450">· Vyberte pro zobrazení</span>';let ss=lastResult.splits[0];rec.innerHTML=`<div class="recommend" style="border-color:#efd6a5;background:linear-gradient(120deg,#fff9ec,#fff)"><span class="tag" style="background:#fff1d2;color:#96600c">${ss.complete?'Kompletní řešení s více vozidly':'Částečné rozdělení mezi vozidla'}</span><div class="rec-name">${ss.complete?ss.vehicles.length+' vozidel potřeba':ss.vehicles.length+' vozidel zatím přiřazeno'}</div><div class="rec-meta">Nepodařilo se najít řešení pro jedno vozidlo. Plánovač zkouší další vozidla a může kombinovat různé typy.</div></div>`;plans=ss.vehicles;plans.forEach((p,i)=>cards.innerHTML+=cardHtml(p,i));split.innerHTML=`<div class="splitbox"><div class="splithead"><span>Navržené rozdělení vozidel</span><span>${ss.vehicles.length} vozidel</span></div>${ss.vehicles.map((p,i)=>`<div class="splitrow"><span><b>Vozidlo ${i+1}:</b> ${esc(p.vehicle.name)}</span><span>${p.placed.length} ks · ${p.weight} kg · ${occupiedLdm(p).toFixed(2)} ldm · ${(p.floorArea/1e6).toFixed(2)} m² podlahy</span></div>`).join('')}${ss.complete?'<div class="successnote">Veškerý náklad byl přiřazen vybraným vozidlům.</div>':`<div class="warning">${ss.remaining.length} kusů zůstává nepřiřazeno. Zvyšte maximální počet vozidel nebo zkontrolujte rozměry, hmotnost a omezení nákladu.</div>`}</div>`;
+ }else if(lastResult.type==='none'){$('alternativesTitle').textContent='Další vhodná vozidla';rec.innerHTML='<div class="warning">Žádný profil vozidla nevyhovuje maximálním rozměrům a požadavkům na přístup. Zvyšte nebo zrušte některý z maximálních rozměrů.</div>';cards.innerHTML='';split.innerHTML='';}
+ else{$('alternativesTitle').innerHTML='Vozidla k prohlédnutí <span class="muted" style="font-weight:450">· Vyberte pro zobrazení</span>';let p=plans[0];if(p){rec.innerHTML=`<div class="recommend" style="border-color:#f0d7ac"><span class="tag" style="background:#fff1d2;color:#96600c">Pouze částečné naložení</span><div class="rec-name">${esc(p.vehicle.name)}</div><div class="rec-meta">Umístěno ${p.placed.length} z ${pcs} kusů pomocí heuristiky prototypu.</div></div>`;cards.innerHTML=cardHtml(p,0);split.innerHTML=`<div class="warning">Zbývá nepřiřazeno ${p.remaining.length} kusů. Zkuste větší vozidlo, zvyšte maximální počet vozidel nebo upravte omezení nákladu. Neúspěch heuristiky nedokazuje, že neexistuje platné řešení.</div>`}else{rec.innerHTML='<div class="warning">Žádný profil vozidla nevyhovuje aktuálnímu požadavku na přístup.</div>'}}
+ $('alternativesPanel').style.display=cards.children.length?'block':'none';selectPlan(0);
+}
+function cardHtml(p,i){let v=p.vehicle,util=100*p.volume/vehicleVolume(v),floorUtil=100*p.floorArea/vehicleFloorArea(v);return `<div class="vcard ${i===0?'active':''}" data-plan="${i}"><div class="vname">${esc(v.name)}</div><div class="vdesc">${esc(v.class)}</div><div class="vmetrics"><span>${floorUtil.toFixed(0)} % podlahy · ${util.toFixed(0)} % objemu</span><span>${occupiedLdm(p).toFixed(2)} ldm · ${p.weight.toLocaleString()} / ${payloadLabel(v)}</span></div></div>`}
+function selectPlan(i){selectedPlan=i;let p=plans[i];if(!p)return;document.querySelectorAll('.vcard').forEach(el=>el.classList.toggle('active',+el.dataset.plan===i));$('viewerSub').textContent=p.vehicle.name+' · '+p.placed.length+' ks · '+occupiedLdm(p).toFixed(2)+' ldm od kabiny';$('viewBadge').textContent=vehicleDimensionsLabel(p.vehicle)+' ložného prostoru';drawScene(p)}
+function toast(t){let el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200)}
+function updateSceneTheme(){if(!scene||!renderer)return;let dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&window.matchMedia('(prefers-color-scheme: dark)').matches);scene.background=new THREE.Color(dark?0x17212c:0xf1f4f8);renderer.setClearColor(dark?0x17212c:0xf1f4f8,1)}
+function initScene(){let canvas=$('scene');if(!window.THREE){canvas.parentElement.innerHTML='<div style="padding:30px;text-align:center;color:#697789">3D library could not load. Check internet access and reload.</div>';return}
+ scene=new THREE.Scene();scene.background=new THREE.Color(0xf1f4f8);camera=new THREE.PerspectiveCamera(42,1,.1,10000);renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0xf1f4f8,1);scene.add(new THREE.AmbientLight(0xffffff,.8));let light=new THREE.DirectionalLight(0xffffff,.85);light.position.set(1,2,3);scene.add(light);let light2=new THREE.DirectionalLight(0xffffff,.35);light2.position.set(-2,1,-1);scene.add(light2);
+ let el=canvas;el.addEventListener('pointerdown',e=>{controls.drag=true;controls.lastX=e.clientX;controls.lastY=e.clientY;el.setPointerCapture(e.pointerId)});el.addEventListener('pointerup',()=>controls.drag=false);el.addEventListener('pointermove',e=>{if(!controls.drag)return;let dx=e.clientX-controls.lastX,dy=e.clientY-controls.lastY;controls.lastX=e.clientX;controls.lastY=e.clientY;controls.theta-=dx*.008;controls.phi=Math.max(.15,Math.min(1.48,controls.phi+dy*.008));updateCamera()});el.addEventListener('wheel',e=>{e.preventDefault();controls.radius=Math.max(.65,Math.min(2.8,controls.radius+e.deltaY*.001));updateCamera()},{passive:false});window.addEventListener('resize',resizeScene);if(window.ResizeObserver){const viewerObserver=new ResizeObserver(()=>resizeScene());viewerObserver.observe(canvas.parentElement)}resizeScene();animate();updateSceneTheme()}
+function resizeScene(){if(!renderer)return;let c=$('scene'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateCamera()}
+function updateCamera(){
+ if(!camera)return;
+ const target=cameraTarget||new THREE.Vector3(0,0,0);
+ const r=cameraFitDistance*controls.radius;
+ camera.position.set(target.x+Math.cos(controls.theta)*Math.sin(controls.phi)*r,target.y+Math.cos(controls.phi)*r,target.z+Math.sin(controls.theta)*Math.sin(controls.phi)*r);
+ camera.lookAt(target);
+}
+function animate(){requestAnimationFrame(animate);if(renderer)renderer.render(scene,camera)}
+function drawScene(p){
+ if(!scene||!p)return;if(vehicleGroup)scene.remove(vehicleGroup);vehicleGroup=new THREE.Group();scene.add(vehicleGroup);
+ const spaces=vehicleSpaces(p.vehicle),gap=spaces.length>1?350:0,totalL=spaces.reduce((sum,x)=>sum+x.L,0)+gap*(spaces.length-1),maxW=Math.max(...spaces.map(x=>x.W)),maxH=Math.max(...spaces.map(x=>x.H));
+ const scale=1/Math.max(totalL,maxW,maxH)*4.5;let offset=0;
+ spaces.forEach((space,index)=>{
+  const L=space.L*scale,W=space.W*scale,H=space.H*scale,centerX=(-totalL/2+offset+space.L/2)*scale;
+  const geo=new THREE.BoxGeometry(L,H,W),mat=new THREE.MeshPhongMaterial({color:0xb8c6d8,transparent:true,opacity:.10,side:THREE.DoubleSide,depthWrite:false});
+  const shell=new THREE.Mesh(geo,mat);shell.position.x=centerX;vehicleGroup.add(shell);
+  const edges=new THREE.EdgesGeometry(geo),wire=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x72849b,transparent:true,opacity:.7}));wire.position.x=centerX;vehicleGroup.add(wire);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(L,.035,W),new THREE.MeshPhongMaterial({color:0xdce3ec}));floor.position.set(centerX,-H/2,0);vehicleGroup.add(floor);
+  const doorX=(-totalL/2+offset+space.L)*scale,doorPoints=[new THREE.Vector3(doorX,-H/2,-W/2),new THREE.Vector3(doorX,H/2,-W/2),new THREE.Vector3(doorX,H/2,W/2),new THREE.Vector3(doorX,-H/2,W/2),new THREE.Vector3(doorX,-H/2,-W/2)];
+  vehicleGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(doorPoints),new THREE.LineBasicMaterial({color:0x2563eb})));
+  p.placed.filter(pl=>(pl.spaceIndex||0)===index).forEach(pl=>{
+   const d=pl.d.map(x=>x*scale),g=new THREE.BoxGeometry(d[0],d[2],d[1]),stop=pl.item.stop||1,color=colors[(stop-1)%colors.length];
+   const mesh=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color,shininess:35}));
+   mesh.position.set((-totalL/2+offset+pl.x+pl.d[0]/2)*scale,-H/2+(pl.z+pl.d[2]/2)*scale,-W/2+(pl.y+pl.d[1]/2)*scale);vehicleGroup.add(mesh);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x344256,transparent:true,opacity:.7}));edge.position.copy(mesh.position);vehicleGroup.add(edge);boxMeshes.push(mesh);
+  });
+  offset+=space.L+gap;
+ });
+ vehicleGroup.position.set(0,0,0);
+ // Fit the complete loading body, including unused space, into the initial view.
+ const bounds=new THREE.Box3().setFromObject(vehicleGroup);
+ const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+ cameraTarget=sphere.center.clone();
+ const verticalFov=THREE.MathUtils.degToRad(camera.fov);
+ const horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
+ const limitingFov=Math.min(verticalFov,horizontalFov);
+ cameraFitDistance=(sphere.radius/Math.sin(limitingFov/2))*1.08;
+ controls.radius=1;
+ setView(currentView)
+}
+function setView(view){currentView=view;if(!camera)return;if(view==='top'){controls.phi=.12;controls.theta=0;controls.radius=1.18}else if(view==='side'){controls.phi=1.45;controls.theta=0;controls.radius=1.18}else{controls.phi=1.05;controls.theta=.75;controls.radius=1.18}updateCamera()}
+function addQuickCargo(){
+ const name=$('quickName').value.trim(),qty=+$('quickQty').value,L=+$('quickL').value,W=+$('quickW').value,H=+$('quickH').value,kg=+$('quickKg').value;
+ 
+ if(!Number.isInteger(qty)||qty<1||![L,W,H].every(v=>Number.isFinite(v)&&v>0)||!Number.isFinite(kg)||kg<0){$('cargoError').textContent='Zadejte platné množství, kladné rozměry a nezápornou hmotnost.';$('cargoError').classList.remove('hidden');return}
+ cargo.push({id:Date.now()+Math.random(),name,qty,L,W,H,kg,stop:1,stack:false,stackOverride:'default',maxStack:1,rot:true});
+ renderCargo();updateTotals();$('cargoError').classList.add('hidden');$('quickName').value='';$('quickName').focus();
+}
+$('quickAddBtn').onclick=addQuickCargo;
+['quickName','quickQty','quickL','quickW','quickH','quickKg'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addQuickCargo()}}));
+$('findBtn').onclick=()=>{let invalid=cargo.some(c=>[c.qty,c.L,c.W,c.H].some(n=>!Number.isFinite(+n)||+n<=0)||!Number.isFinite(+c.kg)||c.kg<0);if(!cargo.length||invalid){$('cargoError').textContent=!cargo.length?'Přidejte alespoň jednu položku nákladu.':'Zkontrolujte kladné množství a rozměry a platnou hmotnost u každé položky.';$('cargoError').classList.remove('hidden');return}$('cargoError').classList.add('hidden');$('solverStatus').textContent='Probíhá výpočet…';$('findBtn').disabled=true;setTimeout(()=>{try{planAll()}finally{$('findBtn').disabled=false}},40)};
+$('resetBtn').onclick=()=>{seed();$('resultsContent').style.display='none';$('emptyState').style.display='flex';$('solverStatus').textContent='Čeká se na zadání nákladu';$('cargoError').classList.add('hidden');$('findBtn').disabled=false;plans=[];lastResult=null;toast('Ukázková poptávka obnovena')};
+function toggleConstraints(){let el=$('constraintContent'),hide=!el.classList.contains('hidden');el.classList.toggle('hidden',hide);$('constraintState').textContent=hide?'Zobrazit':'Skrýt';$('constraintToggle').setAttribute('aria-expanded',String(!hide));$('constraintToggle').querySelector('span').textContent=(hide?'＋':'−')+'   Pokročilé požadavky (volitelné)'}$('constraintToggle').onclick=toggleConstraints;$('constraintToggle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleConstraints()}};['access','maxVehicles','maxVehicleL','maxVehicleW','maxVehicleH','upright','noStack'].forEach(id=>$(id).addEventListener('change',updateConstraintSummary));
+$('vehicleFilterButtons').addEventListener('click',e=>{let b=e.target.closest('[data-vehicle-filter]');if(b)toggleVehicleFilter(b.dataset.vehicleFilter)});renderVehicleFilter();updateConstraintSummary();
+$('vehicleCards').addEventListener('click',e=>{let c=e.target.closest('[data-plan]');if(c)selectPlan(+c.dataset.plan)});
+$('rotateView').onclick=()=>setView('iso');$('viewTop').onclick=()=>setView('top');$('viewSide').onclick=()=>setView('side');$('viewIso').onclick=()=>setView('iso');
+$('exportBtn').onclick=()=>{if(!lastResult){toast('Nejprve vypočítejte doporučené vozidlo.');return}let lines=[`Doporučení přepravy LoadPilot`,`Počet kusů: ${cargo.reduce((s,c)=>s+c.qty,0)}`,`Hmotnost nákladu: ${cargo.reduce((s,c)=>s+c.qty*c.kg,0)} kg`,`Objem nákladu: ${cargo.reduce((s,c)=>s+c.qty*c.L*c.W*c.H/1e9,0).toFixed(2)} m³`,`Půdorysná plocha bez stohování: ${cargo.reduce((s,c)=>s+c.qty*c.L*c.W/1e6,0).toFixed(2)} m²`,`Výsledek: ${lastResult.type}`];if(lastResult.type==='single')lines.push(`Doporučeno: ${plans[0].vehicle.name}`);else plans.forEach((p,i)=>lines.push(`Vozidlo ${i+1}: ${p.vehicle.name} — ${p.placed.length} ks, ${p.weight} kg, ${(p.floorArea/1e6).toFixed(2)} m² půdorysné plochy (${(100*p.floorArea/vehicleFloorArea(p.vehicle)).toFixed(1)} % podlahy)`));lines.push('','Pouze orientační výsledek prototypu. Ověřte parametry vozidla, užitečnou hmotnost, zatížení náprav, zajištění nákladu a zákonné limity.');let blob=new Blob([lines.join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='loadpilot-doporuceni.txt';a.click();URL.revokeObjectURL(a.href)};
+let themeMode='system';
+function applyTheme(){
+ const root=document.documentElement;
+ if(themeMode==='system')root.removeAttribute('data-theme');else root.setAttribute('data-theme',themeMode);
+ const labels={system:'Motiv: podle systému',light:'Motiv: světlý',dark:'Motiv: tmavý'};
+ $('themeBtn').textContent=themeMode==='system'?'Motiv: systém':themeMode==='light'?'Světlý motiv':'Tmavý motiv';
+ $('themeBtn').title=labels[themeMode];$('themeBtn').setAttribute('aria-label',labels[themeMode]);
+ updateSceneTheme();
+}
+$('themeBtn').onclick=()=>{themeMode=themeMode==='system'?'light':themeMode==='light'?'dark':'system';applyTheme()};
+const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
+if(systemTheme.addEventListener)systemTheme.addEventListener('change',()=>{if(themeMode==='system')applyTheme()});
+applyTheme();
+
+
+seed();initScene();
+</script>
+</body>
+</html>
