@@ -1,0 +1,9 @@
+name = "loadpilot-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-16"
+
+[vars]
+# Replace with the exact origin(s) serving your frontend.
+# Multiple origins can be comma-separated.
+ALLOWED_ORIGINS = "https://razzielx.github.io, http://localhost:3001"
+APP_URL = "https://razzielx.github.io/jabload/"

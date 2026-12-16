@@ -1,0 +1,66 @@
+   C:/Src/jabload-worker/loadpilot-cloudflare-worker  28.598s    wrangler secret put OPENROUTER_API_KEY
+
+ ⛅️ wrangler 4.175.0
+────────────────────
+▲ [WARNING] `cf` 1.0 is now Cloudflare's recommended default CLI.
+
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain
+  language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  Install globally with `npm install -g cf@latest`.
+  Preview migrating this Worker with `npx cf migrate --dry-run`.
+  Read the docs at https://developers.cloudflare.com/cf/
+
+
+√ Enter a secret value: ... *************************************************************************
+🌀 Creating the secret for the Worker "loadpilot-ai"
+√ There doesn't seem to be a Worker called "loadpilot-ai". Do you want to create a new Worker with that name and add secrets to it? ... yes
+🌀 Creating new Worker "loadpilot-ai"...
+✨ Success! Uploaded secret OPENROUTER_API_KEY
+   C:/Src/jabload-worker/loadpilot-cloudflare-worker  22.244s    wrangler deploy
+
+ ⛅️ wrangler 4.175.0
+────────────────────
+▲ [WARNING] `cf` 1.0 is now Cloudflare's recommended default CLI.
+
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain
+  language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  Install globally with `npm install -g cf@latest`.
+  Preview migrating this Worker with `npx cf migrate --dry-run`.
+  Read the docs at https://developers.cloudflare.com/cf/
+
+
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
+Total Upload: 10.66 KiB / gzip: 3.28 KiB
+Your Worker has access to the following bindings:
+Binding                                                          Resource                  
+env.ALLOWED_ORIGINS ("https://razzielx.github.io")               Environment Variable      
+env.APP_URL ("https://razzielx.github.io/jabload/")              Environment Variable      
+
+Uploaded loadpilot-ai (4.87 sec)
+▲ [WARNING] You need to register a workers.dev subdomain before publishing to workers.dev
+
+
+√ Would you like to register a workers.dev subdomain now? ... yes
+√ What would you like your workers.dev subdomain to be? It will be accessible at https://<subdomain>.workers.dev ... jabload
+√ Creating a workers.dev subdomain for your account at https://jabload.workers.dev. Ok to proceed? ... yes
+Success! It may take a few minutes for DNS records to update.
+Visit https://dash.cloudflare.com/e7390d1e94bb6e4f2f50c608ed32cda8/workers/subdomain to edit your workers.dev subdomain
+▲ [WARNING] Because 'workers_dev' is not in your wrangler.toml, it will be enabled for this deployment by default.
+
+  To override this setting, you can disable workers.dev by explicitly setting 'workers_dev = false'
+  in your wrangler.toml.
+
+
+▲ [WARNING] Because your 'workers.dev' route is enabled and your 'preview_urls' setting is not in your wrangler.toml, Preview URLs will be enabled for this deployment by default.
+
+  To override this setting, you can disable Preview URLs by explicitly setting 'preview_urls =
+  false' in your wrangler.toml.
+
+
+Deployed loadpilot-ai triggers (44.59 sec)
+  https://loadpilot-ai.jabload.workers.dev
+Current Version ID: fcf5c7b4-e662-422a-a647-e1bd29472933
+   C:/Src/jabload-worker/loadpilot-cloudflare-worker  52.24s    
