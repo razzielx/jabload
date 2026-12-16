@@ -40,7 +40,7 @@ export default function ResultsPanel() {
               when={computing()}
               fallback={
                 <p>
-                  Vyplňte údaje o nákladu a stiskněte „Najít vhodné vozidlo“ — LoadPilot najde vhodná vozidla a
+                  Vyplňte údaje o nákladu a stiskněte „Najít vhodné vozidlo“ — JabLoad najde vhodná vozidla a
                   zobrazí nakládku v 3D náhledu.
                 </p>
               }

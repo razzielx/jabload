@@ -2,7 +2,7 @@
 // controlled (value={String(...)}) so the store stays the source of truth.
 // Rows are keyed by item id: "Obnovit ukázku" swaps in fresh objects with the
 // same ids, and identity keying would rebuild every row (UNSTABLE_LIST_IDENTITY).
-import { For, createMemo, createSignal } from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import type { CargoItem } from '../lib/domain/types';
 import { removeCargoItem, state, updateCargoField } from '../lib/state/app-state';
 import { cargoTotals } from '../lib/state/totals';
@@ -150,6 +150,11 @@ export default function CargoTable() {
                 </>
               )}
             </For>
+            <Show when={!state.cargo.length}>
+              <tr class="empty-row">
+                <td colspan="7">Zatím žádné položky — přidejte je dole rychlým formulářem nebo extrakcí přes ✦ AI.</td>
+              </tr>
+            </Show>
           </tbody>
         </table>
       </div>

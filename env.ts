@@ -6,6 +6,6 @@ import * as v from 'valibot';
 // baked into the bundle at build time via `virtual:solid-env/client`.
 export default {
   client: {
-    VITE_APP_NAME: v.optional(v.pipe(v.string(), v.minLength(1)), 'LoadPilot'),
+    VITE_APP_NAME: v.optional(v.pipe(v.string(), v.minLength(1)), 'JabLoad'),
   },
 };

@@ -136,3 +136,8 @@ Also:
 - Theme: dark rules are duplicated in both `@media(prefers-color-scheme:dark)` and `:root[data-theme="dark"]` blocks. Any new CSS rule must be mirrored in both, or dark/system modes regress — that exact omission was the v15 fix.
 - The 3D scene maps solver coordinates through `scale` in `drawScene`; the solver remains the source of truth, the scene is never authoritative.
 - The `<title>` still says "v12" while the spec's change history (§10.10) records changes through v15; trust the code + §10.10, not the title.
+
+## AI extraction (order text → cargo)
+
+- The "✦ AI" button (`src/components/AiExtract.tsx`) opens a modal; `src/lib/ai/extract.ts` POSTs `{ text }` to `AI_EXTRACT_ENDPOINT` (the Cloudflare Worker in `open-router-worker/`) and maps returned rows to `CargoItem`s. Rows with missing/invalid qty/dims/weight are skipped and reported via toast; extra response fields (deliveryLocation, notes, confidence) are discarded; extraction **replaces** the whole worksheet.
+- Worker deploy: `wrangler deploy` from `open-router-worker/`. After changing `ALLOWED_ORIGINS` in `wrangler.toml` you must redeploy — and keep every calling origin listed (dev `http://localhost:3000`, prod `https://razzielx.github.io`). An unlisted origin gets a 403 without CORS headers, which browsers surface as an opaque "Failed to fetch".

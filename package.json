@@ -1,7 +1,7 @@
 {
-  "name": "loadpilot",
+  "name": "jabload",
   "version": "0.1.0",
-  "description": "LoadPilot - browser-based truck/van loading planner (static GitHub Pages app)",
+  "description": "JabLoad - browser-based truck/van loading planner (static GitHub Pages app)",
   "type": "module",
   "scripts": {
     "dev": "vite",

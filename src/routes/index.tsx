@@ -3,6 +3,7 @@
 // this route only wires state to components.
 import { Title } from '@solidjs/meta';
 import { Show } from 'solid-js';
+import AiExtract from '../components/AiExtract';
 import CargoTable from '../components/CargoTable';
 import ConstraintsPanel from '../components/ConstraintsPanel';
 import QuickAdd from '../components/QuickAdd';
@@ -14,6 +15,7 @@ import {
   computing,
   cycleTheme,
   findVehicle,
+  newOrder,
   resetSample,
   showToast,
   state,
@@ -40,7 +42,7 @@ function exportSummary(): void {
   }
   const t = cargoTotals(state.cargo);
   const lines = [
-    'Doporučení přepravy LoadPilot',
+    'Doporučení přepravy JabLoad',
     `Počet kusů: ${t.pcs}`,
     `Hmotnost nákladu: ${t.kg} kg`,
     `Objem nákladu: ${t.vol.toFixed(2)} m³`,
@@ -66,7 +68,7 @@ function exportSummary(): void {
   const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'loadpilot-doporuceni.txt';
+  a.download = 'jabload-doporuceni.txt';
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -74,11 +76,11 @@ function exportSummary(): void {
 export default function Home() {
   return (
     <>
-      <Title>LoadPilot — Plánování přepravy</Title>
+      <Title>JabLoad — Plánování přepravy</Title>
       <div class="app">
         <header class="topbar">
           <div class="brand">
-            <div class="logo">↗</div>LoadPilot{' '}
+            <div class="logo">↗</div>JabLoad{' '}
             <span style="font-weight:450;color:#8792a2;font-size:12px">/ Plánovač přepravy</span>
           </div>
           <div class="topright">
@@ -91,8 +93,6 @@ export default function Home() {
             >
               {THEME_TEXT[state.theme]}
             </button>
-            <span>Pracovní prostor nabídek</span>
-            <span class="avatar">OP</span>
           </div>
         </header>
         <main>
@@ -100,9 +100,12 @@ export default function Home() {
             <div>
               <div class="eyebrow">Přepravní poptávka · Nová nabídka</div>
               <h1>Najděte vhodné vozidlo</h1>
-              <div class="sub">Zadejte náklad. LoadPilot vybere vhodné vozidlo, případně navrhne rozdělení.</div>
+              <div class="sub">Zadejte náklad. JabLoad vybere vhodné vozidlo, případně navrhne rozdělení.</div>
             </div>
             <div class="head-actions">
+              <button class="btn" type="button" onClick={newOrder}>
+                ＋ Nová zakázka
+              </button>
               <button class="btn" type="button" onClick={resetSample}>
                 ↺ Obnovit ukázku
               </button>
@@ -118,9 +121,9 @@ export default function Home() {
                   <div class="paneltitle">1. Zadejte zásilku</div>
                   <div class="panelhint">Začněte rozměry a hmotností nákladu</div>
                 </div>
-                <span class="tag" style="background:#edf2ff;color:#315fba">
-                  Ruční zadání · Fáze 1
-                </span>
+                <div class="panelhead-actions">
+                  <AiExtract />
+                </div>
               </div>
               <div class="panelbody">
                 <div class="sectionline">

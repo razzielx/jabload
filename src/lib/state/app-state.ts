@@ -45,7 +45,9 @@ function defaultOptions(): SolverOptions {
 
 function loadState(): AppState {
   const base: AppState = {
-    cargo: sampleCargo(),
+    // First run starts from an empty worksheet; the sample shipment is only
+    // loaded on demand via "Obnovit ukázku".
+    cargo: [],
     options: defaultOptions(),
     result: null,
     selectedPlan: 0,
@@ -73,13 +75,18 @@ function loadState(): AppState {
 const [state, setStore] = createStore<AppState>(loadState());
 
 // --- Toast (prototype #toast): short-lived status message.
-const [toastMessage, setToastMessage] = createSignal<string | null>(null);
+// The message text persists (the prototype never clears textContent, so the
+// CSS fade-out keeps its content); a separate `visible` flag drives the fade.
+// Both are read straight from source by <Toast>, so there is no lagging relay.
+const [toastMessage, setToastMessage] = createSignal('');
+const [toastVisible, setToastVisible] = createSignal(false);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function showToast(message: string): void {
   setToastMessage(message);
+  setToastVisible(true);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setToastMessage(null), 2200);
+  toastTimer = setTimeout(() => setToastVisible(false), 2200);
 }
 
 // --- Computing flag: written by the run/cancel handlers (process affordance).
@@ -117,7 +124,7 @@ createRoot(() => {
 // The theme effect above runs immediately on creation, so the first paint
 // already carries the stored data-theme attribute.
 
-export { state, setStore, toastMessage, computing };
+export { state, setStore, toastMessage, toastVisible, computing };
 
 // --- Cargo worksheet actions.
 
@@ -153,6 +160,42 @@ export function resetSample(): void {
     s.error = null;
   });
   showToast('Ukázková poptávka obnovena');
+}
+
+/** Replace the whole worksheet (AI extraction apply mode: the extracted order
+ *  IS the shipment). Clears the stale result like resetSample does. */
+export function replaceCargo(items: CargoItem[]): void {
+  setStore((s) => {
+    s.cargo = items;
+    s.result = null;
+    s.selectedPlan = 0;
+    s.error = null;
+  });
+}
+
+/** "Nová zakázka": wipe everything back to a fresh, empty order — cargo
+ *  lines, solver options and result all reset. The theme is a personal
+ *  preference, not order data, so it is kept. */
+export function newOrder(): void {
+  setStore((s) => {
+    s.cargo = [];
+    // Reset option fields in place: replacing the selectedVehicleIds array
+    // with a fresh one trips IMMUTABLE_UPDATE_IN_STORE, so splice instead.
+    const d = defaultOptions();
+    s.options.upright = d.upright;
+    s.options.noStack = d.noStack;
+    s.options.access = d.access;
+    s.options.maxVehicles = d.maxVehicles;
+    s.options.maxVehicleL = d.maxVehicleL;
+    s.options.maxVehicleW = d.maxVehicleW;
+    s.options.maxVehicleH = d.maxVehicleH;
+    s.options.selectedVehicleIds.splice(0, s.options.selectedVehicleIds.length, ...d.selectedVehicleIds);
+    s.result = null;
+    s.selectedPlan = 0;
+    s.error = null;
+    s.constraintsOpen = false;
+  });
+  showToast('Nová zakázka — tabulka je prázdná.');
 }
 
 export function toggleConstraints(): void {
@@ -230,7 +273,7 @@ export async function findVehicle(): Promise<void> {
     if (isSolveCancelled(err)) {
       showToast('Výpočet byl zrušen.');
     } else {
-      console.error('[loadpilot] solve failed:', err);
+      console.error('[jabload] solve failed:', err);
       showToast('Výpočet selhal. Zkuste to prosím znovu.');
     }
   } finally {
