@@ -168,6 +168,20 @@ td .delete:hover{color:var(--red)}
 :root[data-theme="dark"] .avatar{background:#344457;color:#e7edf5}
 :root[data-theme="dark"] .logo{background:#356fdb}
 
+/* Quick-add card follows the active dark theme (including system preference). */
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]) .quick-add{background:#202b38;border-color:var(--line);color:var(--text)}
+ :root:not([data-theme="light"]) .quick-add-title,:root:not([data-theme="light"]) .quick-add .field label{color:#d5deea}
+ :root:not([data-theme="light"]) .quick-add .field input{background:#202d3b;color:var(--text);border-color:#46576a}
+ :root:not([data-theme="light"]) .quick-add .field input::placeholder{color:#91a0b2;opacity:1}
+ :root:not([data-theme="light"]) .quick-add-hint{color:#a2afbf}
+}
+:root[data-theme="dark"] .quick-add{background:#202b38;border-color:var(--line);color:var(--text)}
+:root[data-theme="dark"] .quick-add-title,:root[data-theme="dark"] .quick-add .field label{color:#d5deea}
+:root[data-theme="dark"] .quick-add .field input{background:#202d3b;color:var(--text);border-color:#46576a}
+:root[data-theme="dark"] .quick-add .field input::placeholder{color:#91a0b2;opacity:1}
+:root[data-theme="dark"] .quick-add-hint{color:#a2afbf}
+
 
 </style>
 </head>
@@ -283,7 +297,7 @@ function vehicleVolume(v){return vehicleSpaces(v).reduce((sum,x)=>sum+x.L*x.W*x.
 function occupiedLdm(plan){return vehicleSpaces(plan.vehicle).reduce((sum,space,index)=>{let end=plan.placed.filter(p=>(p.spaceIndex||0)===index).reduce((max,p)=>Math.max(max,p.x+p.d[0]),0);return sum+end/1000},0)}
 function vehicleDimensionsLabel(v){return v.spaces?'2 × (7,7 × 2,4 × 2,6 m)':`${(v.L/1000).toFixed(1)} × ${(v.W/1000).toFixed(1)} × ${(v.H/1000).toFixed(1)} m`}
 function payloadLabel(v){return Number.isFinite(v.payload)?`${v.payload.toLocaleString()} kg`:'nosnost nezadána'}
-let cargo=[],plans=[],selectedPlan=0,scene,renderer,camera,cameraTarget=null,cameraFitDistance=6,controls={drag:false,lastX:0,lastY:0,theta:.75,phi:1.05,radius:1.18},vehicleGroup,boxMeshes=[],currentView='iso',lastResult=null;
+let cargo=[],plans=[],selectedPlan=0,scene,renderer,camera,cameraTarget=null,cameraFitDistance=6,controls={drag:false,lastX:0,lastY:0,theta:.75,phi:1.05,radius:1.0},vehicleGroup,boxMeshes=[],currentView='iso',lastResult=null;
 function seed(){cargo=[
  {id:1,name:'Industrial motor',qty:2,L:1200,W:800,H:900,kg:280,stop:2,stack:false,stackOverride:'default',maxStack:1,rot:true},
  {id:2,name:'Component boxes',qty:8,L:600,W:400,H:400,kg:32,stop:1,stack:false,stackOverride:'default',maxStack:1,rot:true},
@@ -469,11 +483,11 @@ function drawScene(p){
  const verticalFov=THREE.MathUtils.degToRad(camera.fov);
  const horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*camera.aspect);
  const limitingFov=Math.min(verticalFov,horizontalFov);
- cameraFitDistance=(sphere.radius/Math.sin(limitingFov/2))*1.08;
+ cameraFitDistance=(sphere.radius/Math.sin(limitingFov/2))*1.04;
  controls.radius=1;
  setView(currentView)
 }
-function setView(view){currentView=view;if(!camera)return;if(view==='top'){controls.phi=.12;controls.theta=0;controls.radius=1.18}else if(view==='side'){controls.phi=1.45;controls.theta=0;controls.radius=1.18}else{controls.phi=1.05;controls.theta=.75;controls.radius=1.18}updateCamera()}
+function setView(view){currentView=view;if(!camera)return;if(view==='top'){controls.phi=.12;controls.theta=0;controls.radius=1.0}else if(view==='side'){controls.phi=1.45;controls.theta=0;controls.radius=1.0}else{controls.phi=1.05;controls.theta=.75;controls.radius=1.0}updateCamera()}
 function addQuickCargo(){
  const name=$('quickName').value.trim(),qty=+$('quickQty').value,L=+$('quickL').value,W=+$('quickW').value,H=+$('quickH').value,kg=+$('quickKg').value;
  
