@@ -27,7 +27,8 @@ export default function ConstraintsPanel() {
       >
         <span>{state.constraintsOpen ? '−' : '＋'} &nbsp; Pokročilé požadavky <span class="muted" style="font-weight:450">(volitelné)</span></span>
         <span class="constraint-summary">
-          {activeConstraintCount() ? `${activeConstraintCount()} active` : 'Bez omezení'}
+          {/* "omezení" is an invariant neuter noun — the same form serves every count. */}
+          {activeConstraintCount() ? `${activeConstraintCount()} omezení` : 'Bez omezení'}
         </span>
         <span class="muted">{state.constraintsOpen ? 'Skrýt' : 'Zobrazit'}</span>
       </div>
@@ -85,7 +86,7 @@ export default function ConstraintsPanel() {
               id="maxVehicleL"
               type="number"
               min="1"
-              placeholder="No limit"
+              placeholder="Bez omezení"
               value={o().maxVehicleL ?? ''}
               onInput={(e) => setStore((s) => { s.options.maxVehicleL = e.currentTarget.value === '' ? null : Number(e.currentTarget.value); })}
             />
@@ -96,7 +97,7 @@ export default function ConstraintsPanel() {
               id="maxVehicleW"
               type="number"
               min="1"
-              placeholder="No limit"
+              placeholder="Bez omezení"
               value={o().maxVehicleW ?? ''}
               onInput={(e) => setStore((s) => { s.options.maxVehicleW = e.currentTarget.value === '' ? null : Number(e.currentTarget.value); })}
             />
@@ -107,7 +108,7 @@ export default function ConstraintsPanel() {
               id="maxVehicleH"
               type="number"
               min="1"
-              placeholder="No limit"
+              placeholder="Bez omezení"
               value={o().maxVehicleH ?? ''}
               onInput={(e) => setStore((s) => { s.options.maxVehicleH = e.currentTarget.value === '' ? null : Number(e.currentTarget.value); })}
             />

@@ -16,7 +16,8 @@ export interface CargoItem {
   H: number;
   /** kg per unit, required non-negative. */
   kg: number;
-  /** Unloading order (1 = first stop). Colored in 3D, not yet enforced by the solver. */
+  /** Unloading order (1 = first stop). Worksheet data only — not enforced by
+   *  the solver; the 3D preview colors boxes by cargo row, not by stop. */
   stop: number;
   /** Legacy stackable flag; only consulted when stackOverride is 'default'. */
   stack: boolean;

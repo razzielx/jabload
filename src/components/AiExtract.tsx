@@ -55,11 +55,15 @@ export default function AiExtract() {
 
   // Native <dialog> gives us the focus trap and Escape handling; showModal()
   // runs from the effect's apply phase once the conditional render has
-  // inserted the element (and the ref callbacks have run).
+  // inserted the element (and the ref callbacks have run). Escape closes the
+  // dialog natively before <Show> unmounts it, so the apply phase must stay
+  // inert while open() is false — re-opening there, or calling showModal() on
+  // the already-detached element, threw InvalidStateError and halted
+  // reactivity (the P0 freeze). isConnected guards the detached case too.
   createEffect(
     () => open(),
-    () => {
-      if (dlgEl && !dlgEl.open) {
+    (isOpen) => {
+      if (isOpen && dlgEl?.isConnected && !dlgEl.open) {
         dlgEl.showModal();
         taEl?.focus();
       }

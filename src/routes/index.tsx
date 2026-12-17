@@ -8,12 +8,12 @@ import CargoTable from '../components/CargoTable';
 import ConstraintsPanel from '../components/ConstraintsPanel';
 import QuickAdd from '../components/QuickAdd';
 import ResultsPanel from '../components/ResultsPanel';
+import ThemeToggle from '../components/ThemeToggle';
 import Toast from '../components/Toast';
 import { vehicleFloorArea } from '../lib/domain/vehicles';
 import {
   cancelCompute,
   computing,
-  cycleTheme,
   findVehicle,
   newOrder,
   resetSample,
@@ -21,17 +21,6 @@ import {
   state,
 } from '../lib/state/app-state';
 import { cargoTotals, summaryString } from '../lib/state/totals';
-
-const THEME_TEXT: Record<string, string> = {
-  system: 'Motiv: systém',
-  light: 'Světlý motiv',
-  dark: 'Tmavý motiv',
-};
-const THEME_TITLE: Record<string, string> = {
-  system: 'Motiv: podle systému',
-  light: 'Motiv: světlý',
-  dark: 'Motiv: tmavý',
-};
 
 /** Plain-text export of the current recommendation (prototype exportBtn). */
 function exportSummary(): void {
@@ -81,18 +70,10 @@ export default function Home() {
         <header class="topbar">
           <div class="brand">
             <div class="logo">↗</div>JabLoad{' '}
-            <span style="font-weight:450;color:#8792a2;font-size:12px">/ Plánovač přepravy</span>
+            <span class="brand-sub">/ Plánovač přepravy</span>
           </div>
           <div class="topright">
-            <button
-              class="btn small"
-              type="button"
-              aria-label={THEME_TITLE[state.theme]}
-              title={THEME_TITLE[state.theme]}
-              onClick={cycleTheme}
-            >
-              {THEME_TEXT[state.theme]}
-            </button>
+            <ThemeToggle />
           </div>
         </header>
         <main>

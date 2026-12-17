@@ -132,8 +132,8 @@ Also:
 - `intersects()` uses a 0.01 mm tolerance so boundary contact is valid but volumetric overlap is not. Preserve it.
 - Heuristic failure must be reported as "no solution found", never as proof of infeasibility; unassigned cargo must stay visible with an explanation.
 - Stacking is off by default per item (`stackOverride` + global `noStack` checkbox); the per-item `maxStack` is enforced via `supportDepth`.
-- The per-item unloading `stop` and side-access are collected (and used only for vehicle filtering / 3D colors) but **not enforced** by the solver — the UI already says so; don't claim they're validated.
-- Theme: dark rules are duplicated in both `@media(prefers-color-scheme:dark)` and `:root[data-theme="dark"]` blocks. Any new CSS rule must be mirrored in both, or dark/system modes regress — that exact omission was the v15 fix.
+- The per-item unloading `stop` is collected but **not enforced** by the solver — the UI already says so; don't claim it's validated. 3D coloring does not use `stop` either: each cargo row gets its own color by worksheet order (`ROW_COLORS` in `src/components/Viewer3D.tsx`, shared with the legend dots). The vehicle rear/side access filter is used only for vehicle filtering.
+- Theme: component rules in `src/App.css` are token-only (no hex outside the token blocks). Dark values live in BOTH `@media(prefers-color-scheme:dark)` and `:root[data-theme="dark"]` blocks and must stay byte-identical — a new themed value goes into all three token blocks (light, media-dark, data-theme-dark), never into a component rule. The pre-v16 duplication of whole dark *rules* was the v15 bug class; the token rewrite removed it.
 - The 3D scene maps solver coordinates through `scale` in `drawScene`; the solver remains the source of truth, the scene is never authoritative.
 - The `<title>` still says "v12" while the spec's change history (§10.10) records changes through v15; trust the code + §10.10, not the title.
 

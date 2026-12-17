@@ -2,7 +2,7 @@
 // remains the source of truth; this scene only maps solver coordinates
 // through `scale` (x=length, z=height, y=width) and is never authoritative.
 // Three.js comes from the bundled npm package (no CDN dependency).
-import { createEffect, deep, onSettled, snapshot } from 'solid-js';
+import { createEffect, deep, For, onSettled, snapshot } from 'solid-js';
 import * as THREE from 'three';
 import type { PackResult } from '../lib/domain/types';
 import { vehicleSpaces } from '../lib/domain/vehicles';
@@ -10,8 +10,36 @@ import { occupiedLdm } from '../lib/solver/packing';
 import { vehicleDimensionsLabel } from '../lib/format';
 import { state, displayedPlans } from '../lib/state/app-state';
 
-/** Stop colors, prototype order: Stop 1, 2, 3, 4, 5, 6+. */
-const COLORS = [0x6e9cf2, 0xe9a34b, 0x8a77c7, 0x36a58a, 0xd97878, 0x69a9b5];
+/** Per-cargo-row palette: every worksheet row gets its own color (by row
+ *  order, cycling once there are more rows than colors). The first color is
+ *  the Jabor accent blue (#278CD2) so the scene matches the parent brand.
+ *  The legend dots below render from this same array, so scene and legend
+ *  can never drift apart. */
+const ROW_COLORS = [
+  '#278cd2',
+  '#e9a34b',
+  '#8a77c7',
+  '#36a58a',
+  '#d97878',
+  '#69a9b5',
+  '#6aa84f',
+  '#c77fb0',
+  '#d9c153',
+  '#a8834a',
+];
+
+/** Color for the cargo row an item came from — worksheet row order decides,
+ *  never the placement/load order. Units of a stale plan that reference a row
+ *  no longer in the worksheet fall back to a stable hash of the id, so their
+ *  color does not jump around between redraws. */
+const rowColor = (id: number | string, rowIds: (number | string)[]): string => {
+  const at = rowIds.indexOf(id);
+  if (at >= 0) return ROW_COLORS[at % ROW_COLORS.length];
+  let h = 0;
+  const s = String(id);
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return ROW_COLORS[Math.abs(h) % ROW_COLORS.length];
+};
 
 type ViewName = 'top' | 'side' | 'iso';
 
@@ -44,7 +72,7 @@ export default function Viewer3D() {
 
   const updateSceneTheme = () => {
     if (!scene || !renderer) return;
-    const bg = isDark() ? 0x17212c : 0xf1f4f8;
+    const bg = isDark() ? 0x121d23 : 0xf1f5f6;
     scene.background = new THREE.Color(bg);
     renderer.setClearColor(bg, 1);
   };
@@ -100,7 +128,7 @@ export default function Viewer3D() {
     });
   };
 
-  const drawScene = (p: PackResult) => {
+  const drawScene = (p: PackResult, rowIds: (number | string)[]) => {
     if (!scene || !camera || !p) return;
     if (vehicleGroup) {
       scene.remove(vehicleGroup);
@@ -121,14 +149,14 @@ export default function Viewer3D() {
       const H = space.H * scale;
       const centerX = (-totalL / 2 + offset + space.L / 2) * scale;
       const geo = new THREE.BoxGeometry(L, H, W);
-      const mat = new THREE.MeshPhongMaterial({ color: 0xb8c6d8, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false });
+      const mat = new THREE.MeshPhongMaterial({ color: 0xb4c7ce, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false });
       const shell = new THREE.Mesh(geo, mat);
       shell.position.x = centerX;
       vehicleGroup!.add(shell);
-      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x72849b, transparent: true, opacity: 0.7 }));
+      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x6e8791, transparent: true, opacity: 0.7 }));
       wire.position.x = centerX;
       vehicleGroup!.add(wire);
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(L, 0.035, W), new THREE.MeshPhongMaterial({ color: 0xdce3ec }));
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(L, 0.035, W), new THREE.MeshPhongMaterial({ color: 0xd8e2e6 }));
       floor.position.set(centerX, -H / 2, 0);
       vehicleGroup!.add(floor);
       const doorX = (-totalL / 2 + offset + space.L) * scale;
@@ -139,14 +167,13 @@ export default function Viewer3D() {
         new THREE.Vector3(doorX, -H / 2, W / 2),
         new THREE.Vector3(doorX, -H / 2, -W / 2),
       ];
-      vehicleGroup!.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(doorPoints), new THREE.LineBasicMaterial({ color: 0x2563eb })));
+      vehicleGroup!.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(doorPoints), new THREE.LineBasicMaterial({ color: 0x0078c1 })));
       p.placed
         .filter((pl) => (pl.spaceIndex || 0) === index)
         .forEach((pl) => {
           const d = pl.d.map((x) => x * scale);
           const g = new THREE.BoxGeometry(d[0], d[2], d[1]);
-          const stop = pl.item.stop || 1;
-          const color = COLORS[(stop - 1) % COLORS.length];
+          const color = rowColor(pl.item.id, rowIds);
           const mesh = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color, shininess: 35 }));
           mesh.position.set(
             (-totalL / 2 + offset + pl.x + pl.d[0] / 2) * scale,
@@ -154,7 +181,7 @@ export default function Viewer3D() {
             -W / 2 + (pl.y + pl.d[1] / 2) * scale,
           );
           vehicleGroup!.add(mesh);
-          const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x344256, transparent: true, opacity: 0.7 }));
+          const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x35505a, transparent: true, opacity: 0.7 }));
           edge.position.copy(mesh.position);
           vehicleGroup!.add(edge);
         });
@@ -175,18 +202,18 @@ export default function Viewer3D() {
 
   onSettled(() => {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf1f4f8);
+    scene.background = new THREE.Color(0xf1f5f6);
     camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10000);
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     } catch {
       // No WebGL (blocked/driver issue): keep the rest of the page usable.
       canvas.parentElement!.innerHTML =
-        '<div style="padding:30px;text-align:center;color:#697789">3D náhled se nepodařilo inicializovat (WebGL není dostupné).</div>';
+        '<div style="padding:30px;text-align:center;color:var(--muted)">3D náhled se nepodařilo inicializovat (WebGL není dostupné).</div>';
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0xf1f4f8, 1);
+    renderer.setClearColor(0xf1f5f6, 1);
     scene.add(new THREE.AmbientLight(0xffffff, 0.8));
     const light = new THREE.DirectionalLight(0xffffff, 0.85);
     light.position.set(1, 2, 3);
@@ -287,7 +314,7 @@ export default function Viewer3D() {
     // One-shot initial draw: snapshot() keeps the imperative scene code off
     // the live store proxy (the redraw effect below tracks via deep()).
     const plan = selectedPlan();
-    if (plan) drawScene(snapshot(plan));
+    if (plan) drawScene(snapshot(plan), snapshot(state.cargo).map((item) => item.id));
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -306,16 +333,19 @@ export default function Viewer3D() {
     };
   });
 
-  // Redraw whenever the selected plan changes (result or selection). The
-  // compute phase deep-tracks the plan and hands the apply phase plain data —
-  // drawScene reads placements imperatively and must never touch proxies.
+  // Redraw whenever the selected plan changes (result or selection) or the
+  // worksheet rows change (row order drives the per-row colors). The compute
+  // phase deep-tracks the plan and the cargo ids and hands the apply phase
+  // plain data — drawScene reads placements imperatively and must never touch
+  // proxies.
   createEffect(
     () => {
       const p = selectedPlan();
-      return p ? deep(p) : null;
+      if (!p) return null;
+      return { plan: deep(p), rowIds: state.cargo.map((item) => item.id) };
     },
-    (plan) => {
-      if (plan) drawScene(plan);
+    (snap) => {
+      if (snap) drawScene(snap.plan, snap.rowIds);
     },
   );
 
@@ -362,15 +392,15 @@ export default function Viewer3D() {
       </div>
       <div class="viewerfoot">
         <div class="legend">
-          <span>
-            <i class="dot" style="background:#6e9cf2" />Stop 1
-          </span>
-          <span>
-            <i class="dot" style="background:#e9a34b" />Stop 2
-          </span>
-          <span>
-            <i class="dot" style="background:#8a77c7" />Stop 3+
-          </span>
+          {/* One dot per cargo row, same palette/order as the 3D boxes. */}
+          <For each={state.cargo}>
+            {(item, index) => (
+              <span>
+                <i class="dot" style={`background:${ROW_COLORS[index() % ROW_COLORS.length]}`} />
+                {item.name.trim() || `Položka ${index() + 1}`}
+              </span>
+            )}
+          </For>
         </div>
         <span>Kabina na začátku ložné délky · nakládací vrata na konci · tažením otáčejte, dvěma prsty přibližujte</span>
       </div>

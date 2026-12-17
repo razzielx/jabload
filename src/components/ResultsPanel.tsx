@@ -104,7 +104,7 @@ function ResultsContent() {
             </div>
             <div style="text-align:right">
               <div class="tag">Doporučeno</div>
-              <div style="font-size:10px;color:#66806f;margin-top:5px">1 vozidlo</div>
+              <div class="rec-side">1 vozidlo</div>
             </div>
           </div>
           <RecStats plan={firstPlan()} pcs={metrics()?.pcs ?? 0} />
@@ -112,8 +112,8 @@ function ResultsContent() {
       </Show>
 
       <Show when={type() === 'split'}>
-        <div class="recommend" style="border-color:#efd6a5;background:linear-gradient(120deg,#fff9ec,#fff)">
-          <span class="tag" style="background:#fff1d2;color:#96600c">
+        <div class="recommend recommend-split">
+          <span class="tag tag-warn">
             {state.result!.splits[0].complete ? 'Kompletní řešení s více vozidly' : 'Částečné rozdělení mezi vozidla'}
           </span>
           <div class="rec-name">
@@ -134,8 +134,8 @@ function ResultsContent() {
       </Show>
 
       <Show when={type() === 'partial' && state.result!.plans.length}>
-        <div class="recommend" style="border-color:#f0d7ac">
-          <span class="tag" style="background:#fff1d2;color:#96600c">Pouze částečné naložení</span>
+        <div class="recommend recommend-partial">
+          <span class="tag tag-warn">Pouze částečné naložení</span>
           <div class="rec-name">{firstPlan().vehicle.name}</div>
           <div class="rec-meta">
             Umístěno {firstPlan().placed.length} z {metrics()?.pcs ?? 0} kusů pomocí heuristiky.
@@ -196,7 +196,19 @@ function ResultsContent() {
           <div class="vehiclecards">
             <For each={plans()}>
               {(p, i) => (
-                <div class={i() === state.selectedPlan ? 'vcard active' : 'vcard'} onClick={() => selectPlan(i())}>
+                <div
+                  class={i() === state.selectedPlan ? 'vcard active' : 'vcard'}
+                  role="button"
+                  tabindex="0"
+                  aria-pressed={i() === state.selectedPlan ? 'true' : 'false'}
+                  onClick={() => selectPlan(i())}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      selectPlan(i());
+                    }
+                  }}
+                >
                   <div class="vname">{p.vehicle.name}</div>
                   <div class="vdesc">{p.vehicle.class}</div>
                   <div class="vmetrics">
